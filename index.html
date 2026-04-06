@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMSUM Bootcamp Budget Estimator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1a2744;
+    --navy-light: #243358;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --cream: #fdf8ee;
+    --red: #c0392b;
+    --green: #1e7e5a;
+    --text: #2c2c2c;
+    --muted: #7a7a7a;
+    --border: #e0d6be;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: var(--navy);
+    padding: 28px 32px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 40%;
+    background: repeating-linear-gradient(
+      60deg,
+      transparent,
+      transparent 8px,
+      rgba(201,168,76,0.07) 8px,
+      rgba(201,168,76,0.07) 16px
+    );
+    pointer-events: none;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 6px;
+  }
+  .logo-badge {
+    width: 42px; height: 42px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: -1px;
+    flex-shrink: 0;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: #fff;
+    line-height: 1.2;
+  }
+  .header p {
+    color: rgba(255,255,255,0.55);
+    font-size: 12px;
+    font-weight: 300;
+    margin-left: 56px;
+    letter-spacing: 0.3px;
+  }
+
+  /* Controls */
+  .controls {
+    background: var(--navy-light);
+    padding: 16px 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+    border-bottom: 2px solid var(--gold);
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .control-group label {
+    color: rgba(255,255,255,0.7);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+  }
+  .control-group input[type=range] {
+    -webkit-appearance: none;
+    width: 110px;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    outline: none;
+  }
+  .control-group input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: var(--gold);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .control-val {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold-light);
+    min-width: 32px;
+  }
+  .budget-display {
+    margin-left: auto;
+    text-align: right;
+  }
+  .budget-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.5);
+  }
+  .budget-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* Main */
+  .main { padding: 24px 32px; max-width: 900px; margin: 0 auto; }
+
+  /* Summary card */
+  .summary-card {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .summary-header {
+    background: var(--navy);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .summary-header h2 {
+    font-family: 'Playfair Display', serif;
+    color: #fff;
+    font-size: 15px;
+  }
+  .verdict-pill {
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .pill-ok { background: rgba(30,126,90,0.25); color: #5dcea6; border: 1px solid #1e7e5a; }
+  .pill-tight { background: rgba(201,168,76,0.2); color: var(--gold-light); border: 1px solid var(--gold); }
+  .pill-over { background: rgba(192,57,43,0.2); color: #e07068; border: 1px solid var(--red); }
+
+  .summary-body {
+    background: #fff;
+    padding: 20px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 14px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .label { color: var(--muted); }
+  .summary-row .val { font-weight: 600; }
+  .summary-row.total { margin-top: 4px; border-top: 2px solid var(--navy); border-bottom: none; padding-top: 12px; }
+  .summary-row.total .label { font-weight: 700; color: var(--navy); font-size: 15px; }
+  .summary-row.total .val { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--navy); }
+  .surplus-row .val.ok { color: var(--green); }
+  .surplus-row .val.over { color: var(--red); }
+  .surplus-row .val.tight { color: #b5860d; }
+
+  /* Category sections */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-icon { font-size: 16px; }
+
+  .items-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  @media(max-width: 540px) { .items-grid { grid-template-columns: 1fr; } }
+
+  .item-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: box-shadow 0.15s;
+  }
+  .item-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .item-name { font-size: 13px; font-weight: 600; color: var(--navy); }
+  .item-note { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .item-amount { font-size: 16px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+  .item-unit { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .item-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-btn {
+    width: 30px; height: 16px;
+    background: #ddd;
+    border-radius: 8px;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle-btn.on { background: var(--green); }
+  .toggle-btn::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 12px; height: 12px;
+    background: #fff;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .toggle-btn.on::after { left: 16px; }
+
+  /* Tips */
+  .tips-box {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    border-radius: 10px;
+    padding: 18px 20px;
+    color: rgba(255,255,255,0.85);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 24px;
+    border-left: 4px solid var(--gold);
+  }
+  .tips-box h3 {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold-light);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .tips-box ul { padding-left: 16px; }
+  .tips-box li { margin-bottom: 4px; }
+  .tips-box li span { color: var(--gold-light); font-weight: 600; }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: #e8e0cc;
+    border-radius: 4px;
+    height: 8px;
+    margin: 10px 0 16px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease, background 0.3s;
+  }
+
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 16px 0 28px;
+    letter-spacing: 0.3px;
+  }
+  .gold-text { color: var(--gold); font-weight: 600; }
+
+  /* Venue section */
+  .venue-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media(max-width: 580px) { .venue-grid { grid-template-columns: 1fr; } }
+
+  .venue-card {
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    position: relative;
+  }
+  .venue-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.10); transform: translateY(-2px); }
+  .venue-card.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.2);
+  }
+  .venue-card.top-pick::before {
+    content: '⭐ TOP PICK';
+    position: absolute;
+    top: 10px; right: 10px;
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    z-index: 2;
+  }
+  .venue-img {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    display: block;
+    background: #ddd;
+  }
+  .venue-body { padding: 12px 14px; }
+  .venue-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 2px;
+    padding-right: 60px;
+    line-height: 1.3;
+  }
+  .venue-location {
+    font-size: 11px;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+  .venue-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .venue-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .venue-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid;
+  }
+  .badge-dist { background: rgba(26,39,68,0.07); color: var(--navy); border-color: rgba(26,39,68,0.2); }
+  .badge-rating { background: rgba(201,168,76,0.15); color: #8a6800; border-color: var(--gold); }
+  .badge-accom { background: rgba(30,126,90,0.1); color: var(--green); border-color: rgba(30,126,90,0.3); }
+  .venue-phone {
+    display: block;
+    font-size: 11px;
+    color: var(--navy);
+    text-decoration: none;
+    font-weight: 600;
+    margin-top: 7px;
+    padding: 5px 10px;
+    background: rgba(26,39,68,0.06);
+    border-radius: 6px;
+    text-align: center;
+    transition: background 0.15s;
+  }
+  .venue-phone:hover { background: rgba(26,39,68,0.12); }
+  .venue-selected-note {
+    margin-top: 0;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    background: rgba(201,168,76,0.12);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    font-size: 12px;
+    color: #7a5c00;
+    display: none;
+  }
+  .venue-selected-note.visible { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo-badge">PM<br>SUM</div>
+    <h1>Bootcamp Budget Estimator</h1>
+  </div>
+  <p>Persatuan Mahasiswa Sarawak, Universiti Malaya</p>
+</div>
+
+<div class="controls">
+  <div class="control-group">
+    <label>Pax</label>
+    <input type="range" id="pax" min="15" max="30" value="30" step="1">
+    <span class="control-val" id="paxVal">30</span>
+  </div>
+  <div class="control-group">
+    <label>Days</label>
+    <input type="range" id="days" min="2" max="4" value="2" step="1">
+    <span class="control-val" id="daysVal">2</span>
+  </div>
+  <div class="control-group">
+    <label>Nights</label>
+    <input type="range" id="nights" min="1" max="3" value="1" step="1">
+    <span class="control-val" id="nightsVal">1</span>
+  </div>
+  <div class="budget-display">
+    <div class="budget-label">Total Budget</div>
+    <div class="budget-val">RM 10,000</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Summary -->
+  <div class="summary-card">
+    <div class="summary-header">
+      <h2>Budget Summary</h2>
+      <span class="verdict-pill" id="verdictPill">—</span>
+    </div>
+    <div class="summary-body">
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="summary-row"><span class="label">Accommodation</span><span class="val" id="s-accom">—</span></div>
+      <div class="summary-row"><span class="label">Food & Beverage</span><span class="val" id="s-food">—</span></div>
+      <div class="summary-row"><span class="label">Transport</span><span class="val" id="s-transport">—</span></div>
+      <div class="summary-row"><span class="label">Programme & Materials</span><span class="val" id="s-prog">—</span></div>
+      <div class="summary-row"><span class="label">Contingency (10%)</span><span class="val" id="s-cont">—</span></div>
+      <div class="summary-row total"><span class="label">Total Estimated Cost</span><span class="val" id="s-total">—</span></div>
+      <div class="summary-row surplus-row"><span class="label">Surplus / Deficit vs RM 10,000</span><span class="val" id="s-surplus">—</span></div>
+    </div>
+  </div>
+
+  <!-- Accommodation -->
+  <div class="section-title"><span class="section-icon">🏕️</span> Accommodation</div>
+  <div class="items-grid" id="accom-grid"></div>
+
+  <!-- Food -->
+  <div class="section-title"><span class="section-icon">🍽️</span> Food & Beverage</div>
+  <div class="items-grid" id="food-grid"></div>
+
+  <!-- Transport -->
+  <div class="section-title"><span class="section-icon">🚌</span> Transport</div>
+  <div class="items-grid" id="transport-grid"></div>
+
+  <!-- Programme -->
+  <div class="section-title"><span class="section-icon">📋</span> Programme & Materials</div>
+  <div class="items-grid" id="prog-grid"></div>
+
+  <!-- Venue Section -->
+  <div class="section-title"><span class="section-icon">📍</span> Suggested Venues</div>
+  <div class="venue-selected-note" id="venueNote"></div>
+  <div class="venue-grid" id="venue-grid"></div>
+
+  <!-- Tips -->
+  <div class="tips-box">
+    <h3>💡 Treasurer's Notes for PMSUM</h3>
+    <ul>
+      <li><span>KMUM Subsidy:</span> Apply early — subsidy can offset accommodation or transport significantly. Classify accommodation under "Penginapan" and transport under "Perjalanan."</li>
+      <li><span>Sponsorship:</span> Even 1 bronze sponsor (RM500–1,000) gives meaningful buffer. SDEC, TEGAS, or Sarawak Energy Berhad are natural fits.</li>
+      <li><span>Venue option:</span> UNIMAS campus facilities or Sarawak state gov't-linked retreat centres often have subsidised rates for student bodies.</li>
+      <li><span>Meals:</span> Opt for catered buffet packages rather than restaurant meals — cheaper per pax and easier to manage halal requirements.</li>
+      <li><span>Toggle off</span> optional items below to see a leaner baseline.</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    Estimates based on Klang Valley / Selangor market rates 2025–2026 &nbsp;•&nbsp;
+    <span class="gold-text">PMSUM Treasury</span>
+  </div>
+</div>
+
+<script>
+const BUDGET = 10000;
+
+// Item definitions: { id, name, note, baseAmountFn(pax,days,nights), unit, optional, defaultOn }
+const ITEMS = {
+  accom: [
+    {
+      id:'accom1', name:'Dormitory / Chalet Stay',
+      note:'Budget hostel/chalet (e.g. UNIMAS, forest retreat) — RM35–50/pax/night',
+      fn:(p,d,n)=>p*40*n, unit:'pax × RM40 × nights', optional:false
+    },
+    {
+      id:'accom2', name:'Hall Facility Booking',
+      note:'Meeting hall rental for sessions — RM150–250/day',
+      fn:(p,d,n)=>200*d, unit:'RM200/day', optional:false
+    },
+  ],
+  food: [
+    {
+      id:'food1', name:'Breakfast',
+      note:'Nasi lemak / light breakfast set — RM8/pax',
+      fn:(p,d,n)=>p*8*d, unit:'pax × RM8 × days', optional:false
+    },
+    {
+      id:'food2', name:'Lunch',
+      note:'Catered buffet lunch — RM15/pax',
+      fn:(p,d,n)=>p*15*d, unit:'pax × RM15 × days', optional:false
+    },
+    {
+      id:'food3', name:'Dinner',
+      note:'Catered dinner — RM18/pax',
+      fn:(p,d,n)=>p*18*n, unit:'pax × RM18 × nights', optional:false
+    },
+    {
+      id:'food4', name:'Tea Breaks (×2/day)',
+      note:'Biscuits, drinks — RM5/pax/break',
+      fn:(p,d,n)=>p*5*2*d, unit:'pax × RM5 × 2 × days', optional:false
+    },
+    {
+      id:'food5', name:'Welcome Pack / Refreshments',
+      note:'Goody bag snacks on arrival — RM10/pax',
+      fn:(p,d,n)=>p*10, unit:'pax × RM10', optional:true, defaultOn:true
+    },
+  ],
+  transport: [
+    {
+      id:'trans1', name:'Bus Charter (to/from KL)',
+      note:'1 chartered bus, return — RM800–1,200 est.',
+      fn:(p,d,n)=>1000, unit:'lump sum', optional:false
+    },
+    {
+      id:'trans2', name:'Local Transfers / Van Rental',
+      note:'On-ground movement — RM150–250',
+      fn:(p,d,n)=>200, unit:'lump sum', optional:true, defaultOn:true
+    },
+  ],
+  prog: [
+    {
+      id:'prog1', name:'Facilitator / Speaker Honorarium',
+      note:'1–2 external speakers — RM200–400 each',
+      fn:(p,d,n)=>300*Math.min(d,2), unit:'RM300/session', optional:true, defaultOn:true
+    },
+    {
+      id:'prog2', name:'Module Printing & Workbooks',
+      note:'Bootcamp workbook — RM8/pax',
+      fn:(p,d,n)=>p*8, unit:'pax × RM8', optional:false
+    },
+    {
+      id:'prog3', name:'Stationery & Materials',
+      note:'Markers, mahjong paper, sticky notes — RM80–120',
+      fn:(p,d,n)=>100, unit:'lump sum', optional:false
+    },
+    {
+      id:'prog4', name:'Name Tags, Lanyards & ID',
+      note:'RM3/pax',
+      fn:(p,d,n)=>p*3, unit:'pax × RM3', optional:true, defaultOn:true
+    },
+    {
+      id:'prog5', name:'Photography / Videography',
+      note:'Hired photographer, 1–2 days — RM300–500',
+      fn:(p,d,n)=>400, unit:'lump sum', optional:true, defaultOn:false
+    },
+    {
+      id:'prog6', name:'Backdrop / Bunting / Decor',
+      note:'Event signage & décor — RM150–250',
+      fn:(p,d,n)=>200, unit:'lump sum', optional:true, defaultOn:false
+    },
+    {
+      id:'prog7', name:'Emergency / First Aid Kit',
+      note:'Basic first aid supplies — RM50',
+      fn:(p,d,n)=>50, unit:'lump sum', optional:false
+    },
+    {
+      id:'prog8', name:'Certificates & Token of App.',
+      note:'Cert printing + small tokens — RM5/pax',
+      fn:(p,d,n)=>p*5, unit:'pax × RM5', optional:true, defaultOn:true
+    },
+  ]
+};
+
+let toggleState = {};
+// Init toggle state
+Object.values(ITEMS).flat().forEach(item=>{
+  if(item.optional) toggleState[item.id] = item.defaultOn !== false ? true : false;
+});
+
+function fmt(n){ return 'RM ' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+
+function renderGrid(containerId, items, pax, days, nights){
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  items.forEach(item=>{
+    const amt = item.fn(pax, days, nights);
+    const active = item.optional ? toggleState[item.id] : true;
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.style.opacity = active ? '1' : '0.45';
+    card.innerHTML = `
+      <div class="item-name">${item.name}</div>
+      <div class="item-note">${item.note}</div>
+      <div class="item-amount">${fmt(amt)} <span class="item-unit">${item.unit}</span></div>
+      ${item.optional ? `
+        <div class="item-toggle" onclick="toggleItem('${item.id}')">
+          <div class="toggle-btn ${active?'on':''}" id="tog-${item.id}"></div>
+          <span>${active ? 'Included' : 'Excluded (optional)'}</span>
+        </div>
+      ` : `<div style="font-size:11px;color:#aaa;margin-top:6px;">Required</div>`}
+    `;
+    el.appendChild(card);
+  });
+}
+
+function toggleItem(id){
+  toggleState[id] = !toggleState[id];
+  update();
+}
+
+function update(){
+  const pax = parseInt(document.getElementById('pax').value);
+  const days = parseInt(document.getElementById('days').value);
+  const nights = parseInt(document.getElementById('nights').value);
+
+  document.getElementById('paxVal').textContent = pax;
+  document.getElementById('daysVal').textContent = days;
+  document.getElementById('nightsVal').textContent = nights;
+
+  renderGrid('accom-grid', ITEMS.accom, pax, days, nights);
+  renderGrid('food-grid', ITEMS.food, pax, days, nights);
+  renderGrid('transport-grid', ITEMS.transport, pax, days, nights);
+  renderGrid('prog-grid', ITEMS.prog, pax, days, nights);
+
+  const calc = (items) => items.reduce((s,item)=>{
+    const active = item.optional ? toggleState[item.id] : true;
+    return s + (active ? item.fn(pax,days,nights) : 0);
+  }, 0);
+
+  const accom = calc(ITEMS.accom);
+  const food = calc(ITEMS.food);
+  const transport = calc(ITEMS.transport);
+  const prog = calc(ITEMS.prog);
+  const sub = accom + food + transport + prog;
+  const cont = sub * 0.10;
+  const total = sub + cont;
+  const surplus = BUDGET - total;
+
+  document.getElementById('s-accom').textContent = fmt(accom);
+  document.getElementById('s-food').textContent = fmt(food);
+  document.getElementById('s-transport').textContent = fmt(transport);
+  document.getElementById('s-prog').textContent = fmt(prog);
+  document.getElementById('s-cont').textContent = fmt(cont);
+  document.getElementById('s-total').textContent = fmt(total);
+
+  const surplusEl = document.getElementById('s-surplus');
+  const pct = Math.min((total/BUDGET)*100, 100);
+  const bar = document.getElementById('progressBar');
+  const pill = document.getElementById('verdictPill');
+
+  if(surplus >= 500){
+    surplusEl.textContent = '+' + fmt(surplus) + ' surplus';
+    surplusEl.className = 'val ok';
+    bar.style.background = '#1e7e5a';
+    pill.textContent = '✅ Feasible';
+    pill.className = 'verdict-pill pill-ok';
+  } else if(surplus >= 0){
+    surplusEl.textContent = '+' + fmt(surplus) + ' surplus (tight)';
+    surplusEl.className = 'val tight';
+    bar.style.background = var_gold();
+    pill.textContent = '⚠️ Very Tight';
+    pill.className = 'verdict-pill pill-tight';
+  } else {
+    surplusEl.textContent = '-' + fmt(Math.abs(surplus)) + ' over budget';
+    surplusEl.className = 'val over';
+    bar.style.background = '#c0392b';
+    pill.textContent = '❌ Over Budget';
+    pill.className = 'verdict-pill pill-over';
+  }
+
+  bar.style.width = Math.min(pct,100) + '%';
+}
+
+function var_gold(){ return '#c9a84c'; }
+
+// ── Venue Data ──────────────────────────────────────────────────────────────
+const VENUES = [
+  {
+    id: 'v1',
+    name: 'Dr. Dusun Resort & Camping',
+    location: 'Hulu Langat, Selangor',
+    dist: '~45 min from UM',
+    rating: '4.6★',
+    accom: 'Cabins / Camping',
+    desc: 'Best overall fit — 40+ pax team building reviewed, kampung-feel cabins, fishing, short hike. Quiet & nature-immersive.',
+    phone: '+60 19-551 9091',
+    maps: 'https://maps.google.com/?cid=10475178907858165521',
+    img: 'https://lh3.googleusercontent.com/places/ANXAkqFaJXNA_Uin325bPGy5A6PfhlikB7FZa-Cr68a7wWLGZNP4WYaaNBVPE4kSNhTQawi9coxODtc7DjgKPy8s3_d2xbb8x9uafKk=s800-w800-h600',
+    topPick: true
+  },
+  {
+    id: 'v2',
+    name: 'Eco Venture Village',
+    location: 'Semenyih, Selangor',
+    dist: '~50 min from UM',
+    rating: '3.9★',
+    accom: 'Dormitory / Chalet',
+    desc: 'Purpose-built team building resort. Full 2D1N packages with catering & activities — most convenient all-in-one option.',
+    phone: '+60 17-420 9358',
+    maps: 'https://maps.google.com/?cid=8065028422256154978',
+    img: 'https://lh3.googleusercontent.com/places/ANXAkqF8P3sTga73NH9TXyx12dfbLFcsKkr4V1eyHMJ-CorOJ4ued6QgymCgUAG1dP9wHIZ_mRsowKvzxK4vmaYhp6rpOlkNiwuEXOc=s800-w800-h600',
+    topPick: false
+  },
+  {
+    id: 'v3',
+    name: 'Paradise Valley Broga Resort',
+    location: 'Semenyih / Broga, Selangor',
+    dist: '~1 hr from UM',
+    rating: '4.5★',
+    accom: 'Chalets / Dorm',
+    desc: 'Well-rated corporate retreat packages. Near Broga Hill for optional sunrise hike. Good mix of sessions + outdoor bonding.',
+    phone: '+60 11-1668 6188',
+    maps: 'https://maps.google.com/?cid=7322289484232078766',
+    img: 'https://lh3.googleusercontent.com/places/ANXAkqG1e2UlLEqsTyR3U5zQ2xTOa_CdeqSY_IM4eNilUu1txcGmyT4_xPcZP2D168bIczIiSbgrl1hXwIMz9bKPoicAwWfKAX2-POY=s800-w800-h600',
+    topPick: false
+  },
+  {
+    id: 'v4',
+    name: 'Bamboo Camp & Resort',
+    location: 'Hulu Langat, Selangor',
+    dist: '~50 min from UM',
+    rating: '4.3★',
+    accom: 'Riverside Chalets',
+    desc: 'Riverside chalets, BBQ facilities, waterfall nearby. Rustic & budget-friendly. Good for a laid-back nature-first vibe.',
+    phone: '+60 17-656 2406',
+    maps: 'https://maps.google.com/?cid=12053644714190976239',
+    img: 'https://lh3.googleusercontent.com/places/ANXAkqEu0chuamW9ChlVHwQh1Vr097RKpURZOCVxRhFjL_GcLNC1B0IDu90UU_vtEdMVWOZW-qJaBHkKalBPRQC5AS7CtT5CQZbe3l0=s800-w800-h600',
+    topPick: false
+  },
+  {
+    id: 'v5',
+    name: 'LiLLA Rainforest Retreat',
+    location: 'Hulu Langat, Selangor',
+    dist: '~50 min from UM',
+    rating: '4.3★',
+    accom: 'Forest Chalets',
+    desc: 'Rainforest setting with stream access. Great atmosphere for reflection-heavy bootcamp programmes. Lush & peaceful.',
+    phone: '+60 18-246 2288',
+    maps: 'https://maps.google.com/?cid=918643130998142328',
+    img: 'https://lh3.googleusercontent.com/places/ANXAkqFIfqRSp_uMHz6DIKLnpUSsBF4sr7ei-SGZCQGUIAedOWLVh3jTYyEylWEDGBQd2FkcSyuKZbLp2Vycpl00-3vyBYoq3XGrFY4=s800-w800-h600',
+    topPick: false
+  },
+  {
+    id: 'v6',
+    name: 'Camp Know Where 2.0',
+    location: 'Kuala Kubu Bharu, Selangor',
+    dist: '~1.5 hrs from UM',
+    rating: '4.4★',
+    accom: 'Chalets / Camp Lots',
+    desc: 'Most scenic — cool highland air, clear fast river, hot showers. Best full nature escape. Bus transport essential.',
+    phone: '+60 13-932 0510',
+    maps: 'https://maps.google.com/?cid=16910412650976035309',
+    img: 'https://lh3.googleusercontent.com/place-photos/AL8-SNHzyeQkGtWrqao3KSar4h2DZwAxPT8MDt5GX1VOFiyl-ifrfsIZCtjBXRvsq8p40wKo9t46O-WE52GdKSx3FY11LOXj-pZHqymM28lAGG3tmK7gSuO-9EqvgRYDkbtSVh31fCoxyH_sk0BENw=s800-w800-h600',
+    topPick: false
+  }
+];
+
+let selectedVenue = null;
+
+function renderVenues() {
+  const grid = document.getElementById('venue-grid');
+  grid.innerHTML = '';
+  VENUES.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'venue-card' + (v.topPick ? ' top-pick' : '') + (selectedVenue === v.id ? ' selected' : '');
+    card.onclick = () => selectVenue(v.id);
+    card.innerHTML = `
+      <img class="venue-img" src="${v.img}" alt="${v.name}" onerror="this.style.background='#e0d6be';this.style.height='60px'">
+      <div class="venue-body">
+        <div class="venue-name">${v.name}</div>
+        <div class="venue-location">📍 ${v.location}</div>
+        <div class="venue-desc">${v.desc}</div>
+        <div class="venue-meta">
+          <span class="venue-badge badge-dist">🚌 ${v.dist}</span>
+          <span class="venue-badge badge-rating">${v.rating}</span>
+          <span class="venue-badge badge-accom">🏠 ${v.accom}</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <a class="venue-phone" href="tel:${v.phone}" onclick="event.stopPropagation()">📞 ${v.phone}</a>
+          <a class="venue-phone" href="${v.maps}" target="_blank" onclick="event.stopPropagation()" style="background:rgba(201,168,76,0.12);color:#7a5c00;">🗺️ Map</a>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function selectVenue(id) {
+  selectedVenue = selectedVenue === id ? null : id;
+  renderVenues();
+  const note = document.getElementById('venueNote');
+  if (selectedVenue) {
+    const v = VENUES.find(x => x.id === selectedVenue);
+    note.textContent = `✅ Selected venue: ${v.name} (${v.location}) — ${v.dist}. Remember to request a pakej kumpulan (group package) quote for the best rate.`;
+    note.className = 'venue-selected-note visible';
+  } else {
+    note.className = 'venue-selected-note';
+  }
+}
+
+['pax','days','nights'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', update);
+});
+
+update();
+renderVenues();
+</script>
+</body>
+</html>
